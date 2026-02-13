@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/share": "^8.0.0"
+  }
+}

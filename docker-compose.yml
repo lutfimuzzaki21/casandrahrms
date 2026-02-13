@@ -1,0 +1,88 @@
+version: '3.8'
+
+services:
+  # MariaDB Database
+  database:
+    image: mariadb:11.2
+    container_name: casandra-hrms-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_DATABASE:-casandra_hrms}
+      MYSQL_USER: ${DB_USERNAME:-casandra_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-casandra_pass}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./backend/database:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${DB_PORT:-3307}:3306"
+    networks:
+      - casandra-network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PHP-FPM Backend (CodeIgniter 4)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: casandra-hrms-backend
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      - DB_HOST=database
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-casandra_hrms}
+      - DB_USERNAME=${DB_USERNAME:-casandra_user}
+      - DB_PASSWORD=${DB_PASSWORD:-casandra_pass}
+    volumes:
+      - ./backend:/var/www/html
+      - backend_uploads:/var/www/html/writable/uploads
+    networks:
+      - casandra-network
+
+  # Nginx Web Server (untuk backend PHP)
+  webserver:
+    image: nginx:alpine
+    container_name: casandra-hrms-webserver
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${BACKEND_PORT:-8080}:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./backend/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - casandra-network
+
+  # Frontend Vue.js (Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: casandra-hrms-frontend
+    restart: unless-stopped
+    depends_on:
+      - webserver
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    networks:
+      - casandra-network
+    environment:
+      - VITE_API_URL=http://localhost:${BACKEND_PORT:-8080}/api
+
+networks:
+  casandra-network:
+    driver: bridge
+
+volumes:
+  db_data:
+    driver: local
+  backend_uploads:
+    driver: local

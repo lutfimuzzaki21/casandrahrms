@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API Login</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; cursor: pointer; border-radius: 5px; }
+        button:hover { background: #0056b3; }
+        pre { background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>🔐 Test Authentication API</h1>
+    
+    <h2>Test Login</h2>
+    <button onclick="testLogin()">Test Login (Admin)</button>
+    <div id="loginResult"></div>
+
+    <h2>Test Register</h2>
+    <button onclick="testRegister()">Test Register (New User)</button>
+    <div id="registerResult"></div>
+
+    <h2>Test Protected Route (Me)</h2>
+    <button onclick="testMe()">Test /api/auth/me</button>
+    <div id="meResult"></div>
+
+    <script>
+        let token = null;
+
+        async function testLogin() {
+            const result = document.getElementById('loginResult');
+            result.innerHTML = '<p>Loading...</p>';
+
+            // Test CORS dulu
+            try {
+                const corsTest = await fetch('http://localhost:8080/test-cors.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ test: 'cors' })
+                });
+                const corsData = await corsTest.json();
+                console.log('CORS Test:', corsData);
+            } catch (e) {
+                console.error('CORS Test failed:', e);
+            }
+
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@casandrahrms.com',
+                        password: 'password123'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    token = data.data.token;
+                    result.innerHTML = `
+                        <p class="success">✅ Login Success!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    result.innerHTML = `
+                        <p class="error">❌ Login Failed!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                result.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testRegister() {
+            const result = document.getElementById('registerResult');
+            result.innerHTML = '<p>Loading...</p>';
+
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        nip: 'TEST' + Date.now(),
+                        username: 'testuser' + Date.now(),
+                        email: 'test' + Date.now() + '@test.com',
+                        password: 'password123',
+                        full_name: 'Test User',
+                        phone: '08123456789',
+                        role: 'employee'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = `
+                        <p class="success">✅ Register Success!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    result.innerHTML = `
+                        <p class="error">❌ Register Failed!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                result.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testMe() {
+            const result = document.getElementById('meResult');
+            result.innerHTML = '<p>Loading...</p>';
+
+            if (!token) {
+                result.innerHTML = '<p class="error">❌ Please login first!</p>';
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/me', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = `
+                        <p class="success">✅ Authorized!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    result.innerHTML = `
+                        <p class="error">❌ Unauthorized!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                result.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

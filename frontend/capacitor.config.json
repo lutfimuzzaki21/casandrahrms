@@ -1,0 +1,26 @@
+{
+  "appId": "com.casandrahrms.app",
+  "appName": "Casandra HRMS",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "hostname": "app.casandrahrms.com",
+    "cleartext": true,
+    "allowNavigation": [
+      "http://192.168.0.115:8080",
+      "http://localhost:8080"
+    ]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2000,
+      "backgroundColor": "#1976D2",
+      "showSpinner": true,
+      "spinnerColor": "#FFFFFF"
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}
